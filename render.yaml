@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: omegle-alternative-server
+    name: blinkmatch-server
     runtime: node
     plan: free
     rootDir: server
