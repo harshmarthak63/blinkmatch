@@ -1,26 +1,26 @@
 :root {
-  --bg-main: #f5f0e8;
-  --bg-card: #fffdf8;
-  --bg-control: #fffdf8;
-  --border-color: #b7a58f;
-  --border-soft: #ebe2d6;
-  --text-primary: #3d3929;
-  --text-muted: #756f63;
-  --accent-primary: #d97757;
-  --accent-primary-hover: #bf5f40;
-  --accent-soft: #f3ddd2;
-  --accent-secondary: #e3a17f;
-  --accent-secondary-hover: #d18b68;
-  --gradient-accent: linear-gradient(135deg, #e3a17f, #d97757);
-  --you-color: #b85b3d;
-  --stranger-color: #c76a4b;
-  --system-color: #81796d;
-  --danger-color: #e3a17f;
-  --danger-hover: #d18b68;
-  --tag-bg: #f6e1d6;
-  --tag-text: #9b4d32;
-  --shadow-card: 8px 8px 0 rgba(61, 57, 41, 0.12);
-  --shadow-button: 4px 4px 0 #8f4935;
+  --bg-main: #fff8ed;
+  --bg-card: #fffdfb;
+  --bg-control: #fffdfb;
+  --border-color: #d9b9bd;
+  --border-soft: #efd8db;
+  --text-primary: #4a1728;
+  --text-muted: #7d5965;
+  --accent-primary: #b86f7d;
+  --accent-primary-hover: #9f5665;
+  --accent-soft: #f3dde1;
+  --accent-secondary: #d6a0aa;
+  --accent-secondary-hover: #c88b97;
+  --gradient-accent: linear-gradient(135deg, #d6a0aa, #b86f7d);
+  --you-color: #9f5665;
+  --stranger-color: #b86f7d;
+  --system-color: #8a6470;
+  --danger-color: #d6a0aa;
+  --danger-hover: #c88b97;
+  --tag-bg: #f7e4e7;
+  --tag-text: #874556;
+  --shadow-card: 8px 8px 0 rgba(74, 23, 40, 0.12);
+  --shadow-button: 4px 4px 0 #77414d;
   --radius-card: 24px;
   --radius-control: 14px;
   --spacing-xs: 0.25rem;
@@ -57,8 +57,8 @@ body,
 body {
   min-height: 100dvh;
   background:
-    radial-gradient(circle, rgba(217, 119, 87, 0.14) 2px, transparent 2px),
-    radial-gradient(circle at 88% 82%, rgba(227, 161, 127, 0.13), transparent 30%),
+    radial-gradient(circle, rgba(184, 111, 125, 0.14) 2px, transparent 2px),
+    radial-gradient(circle at 88% 82%, rgba(214, 160, 170, 0.16), transparent 30%),
     var(--bg-main);
   background-size: 26px 26px, auto, auto;
 }
@@ -82,6 +82,55 @@ textarea:disabled {
 
 .app-shell {
   min-height: 100dvh;
+}
+
+.human-check-view {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--spacing-xl) var(--spacing-md);
+}
+
+.human-check-card {
+  width: min(480px, 100%);
+  padding: var(--spacing-xl);
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.human-check-card .brand {
+  display: inline-block;
+  margin-bottom: var(--spacing-lg);
+  font-size: 1.45rem;
+}
+
+.human-check-card h1 {
+  margin: 0 0 var(--spacing-sm);
+  font-size: clamp(1.8rem, 6vw, 2.35rem);
+  letter-spacing: -0.04em;
+}
+
+.human-check-card p {
+  margin: 0 0 var(--spacing-lg);
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.turnstile-container {
+  min-height: 65px;
+  display: grid;
+  place-items: center;
+  margin: var(--spacing-md) 0;
+}
+
+.human-check-card .human-check-status {
+  margin: var(--spacing-md) 0 0;
+  color: var(--accent-primary-hover);
+  font-size: 0.9rem;
+  font-weight: 650;
 }
 
 .site-header {
@@ -254,12 +303,12 @@ textarea:disabled {
   gap: var(--spacing-xs);
   padding: 0.35rem 0.45rem 0.35rem 0.7rem;
   border-radius: 999px;
-  border: 2px solid rgba(155, 77, 50, 0.16);
+  border: 2px solid rgba(135, 69, 86, 0.16);
   background: var(--tag-bg);
   color: var(--tag-text);
   font-size: 0.86rem;
   font-weight: 600;
-  box-shadow: 2px 2px 0 rgba(155, 77, 50, 0.12);
+  box-shadow: 2px 2px 0 rgba(135, 69, 86, 0.12);
 }
 
 .tag button {
@@ -277,7 +326,7 @@ textarea:disabled {
 }
 
 .tag button:hover {
-  background: rgba(184, 91, 61, 0.12);
+  background: rgba(135, 69, 86, 0.12);
 }
 
 .notice,
@@ -317,14 +366,14 @@ textarea:disabled {
 .primary-button:hover:not(:disabled) {
   background: var(--accent-primary-hover);
   transform: translateY(-2px) rotate(-0.5deg);
-  box-shadow: 5px 6px 0 #8f4935;
+  box-shadow: 5px 6px 0 #77414d;
 }
 
 .primary-button:active:not(:disabled),
 .send-button:active:not(:disabled),
 .stop-button:active:not(:disabled) {
   transform: translate(3px, 3px);
-  box-shadow: 1px 1px 0 #8f4935;
+  box-shadow: 1px 1px 0 #77414d;
 }
 
 .chat-view {
@@ -341,7 +390,7 @@ textarea:disabled {
   line-height: 1.55;
   overflow-wrap: anywhere;
   background:
-    radial-gradient(circle, rgba(217, 119, 87, 0.09) 2px, transparent 2px),
+    radial-gradient(circle, rgba(184, 111, 125, 0.09) 2px, transparent 2px),
     var(--bg-card);
   background-size: 28px 28px;
 }

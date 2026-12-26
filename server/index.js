@@ -5,6 +5,11 @@ import { Server } from 'socket.io'
 
 const PORT = Number(process.env.PORT) || 3001
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173'
+const TURNSTILE_SECRET_KEY =
+  process.env.TURNSTILE_SECRET_KEY ||
+  (process.env.NODE_ENV !== 'production'
+    ? '1x0000000000000000000000000000000AA'
+    : '')
 const INTEREST_WAIT_MS = 3000
 const MESSAGE_WINDOW_MS = 3000
 const MAX_MESSAGES_PER_WINDOW = 5
@@ -31,6 +36,7 @@ const partners = new Map()
 const rooms = new Map()
 const roomBySocket = new Map()
 const messageWindows = new Map()
+const verifiedSockets = new Set()
 let roomCounter = 0
 
 function normalizeInterests(value) {
@@ -55,6 +61,39 @@ function normalizeInterests(value) {
 
 function getPayload(payload) {
   return payload && typeof payload === 'object' ? payload : {}
+}
+
+async function verifyTurnstileToken(token, remoteIp) {
+  if (!TURNSTILE_SECRET_KEY) {
+    throw new Error('TURNSTILE_SECRET_KEY is not configured')
+  }
+
+  if (typeof token !== 'string' || token.length === 0) return false
+
+  const body = new URLSearchParams({
+    secret: TURNSTILE_SECRET_KEY,
+    response: token,
+  })
+  if (remoteIp) body.set('remoteip', remoteIp)
+
+  const response = await fetch(
+    'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+      },
+      body,
+      signal: AbortSignal.timeout(5000),
+    },
+  )
+
+  if (!response.ok) {
+    throw new Error(`Turnstile returned HTTP ${response.status}`)
+  }
+
+  const result = await response.json()
+  return result.success === true
 }
 
 function findCommonInterests(first, second) {
@@ -184,7 +223,7 @@ function isRateLimited(socketId) {
 io.on('connection', (socket) => {
   emitOnlineCount()
 
-  socket.on('chat:start', (rawPayload = {}) => {
+  socket.on('chat:start', async (rawPayload = {}) => {
     const payload = getPayload(rawPayload)
 
     if (waitingBySocket.has(socket.id) || partners.has(socket.id)) {
@@ -192,6 +231,31 @@ io.on('connection', (socket) => {
         message: 'You are already searching or chatting.',
       })
       return
+    }
+
+    if (!verifiedSockets.has(socket.id)) {
+      try {
+        const verified = await verifyTurnstileToken(
+          payload.turnstileToken,
+          socket.handshake.address,
+        )
+
+        if (!verified) {
+          socket.emit('chat:verification-failed', {
+            message: 'Human verification failed. Please try again.',
+          })
+          return
+        }
+      } catch (error) {
+        console.error('Turnstile verification error:', error)
+        socket.emit('chat:verification-failed', {
+          message:
+            'Human verification is temporarily unavailable. Please try again.',
+        })
+        return
+      }
+
+      verifiedSockets.add(socket.id)
     }
 
     const interests = normalizeInterests(payload.interests)
@@ -257,6 +321,7 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     removeFromQueue(socket.id)
     messageWindows.delete(socket.id)
+    verifiedSockets.delete(socket.id)
     endRoom(socket.id, 'disconnected')
     emitOnlineCount()
   })

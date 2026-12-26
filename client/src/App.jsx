@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import ChatView from './components/ChatView.jsx'
 import Header from './components/Header.jsx'
 import HomeView from './components/HomeView.jsx'
+import TurnstileGate from './components/TurnstileGate.jsx'
 import { socket } from './socket.js'
 
 let messageId = 0
@@ -14,9 +15,23 @@ function App() {
   const [chatEnded, setChatEnded] = useState(false)
   const [commonInterests, setCommonInterests] = useState([])
   const [notice, setNotice] = useState('')
+  const [humanVerified, setHumanVerified] = useState(false)
   const interestsRef = useRef([])
+  const turnstileTokenRef = useRef('')
+
+  const handleVerified = useCallback((token) => {
+    turnstileTokenRef.current = token
+    setHumanVerified(true)
+  }, [])
+
+  const handleTurnstileExpired = useCallback(() => {
+    turnstileTokenRef.current = ''
+    setHumanVerified(false)
+  }, [])
 
   useEffect(() => {
+    if (!humanVerified) return undefined
+
     function handleOnlineUpdate(payload = {}) {
       if (typeof payload.count === 'number') setOnlineCount(payload.count)
     }
@@ -85,6 +100,24 @@ function App() {
       )
     }
 
+    function handleVerificationFailed(payload = {}) {
+      turnstileTokenRef.current = ''
+      setHumanVerified(false)
+      setView('home')
+      setNotice(
+        typeof payload.message === 'string'
+          ? payload.message
+          : 'Human verification failed. Please try again.',
+      )
+    }
+
+    function handleDisconnect() {
+      turnstileTokenRef.current = ''
+      setHumanVerified(false)
+      setView('home')
+      setNotice('Connection lost. Complete the human check to reconnect.')
+    }
+
     socket.on('online:update', handleOnlineUpdate)
     socket.on('chat:searching', handleSearching)
     socket.on('chat:matched', handleMatched)
@@ -93,6 +126,8 @@ function App() {
     socket.on('chat:ended', handleChatEnded)
     socket.on('chat:partner-disconnected', handlePartnerDisconnected)
     socket.on('chat:error', handleError)
+    socket.on('chat:verification-failed', handleVerificationFailed)
+    socket.on('disconnect', handleDisconnect)
     socket.connect()
 
     return () => {
@@ -104,9 +139,11 @@ function App() {
       socket.off('chat:ended', handleChatEnded)
       socket.off('chat:partner-disconnected', handlePartnerDisconnected)
       socket.off('chat:error', handleError)
+      socket.off('chat:verification-failed', handleVerificationFailed)
+      socket.off('disconnect', handleDisconnect)
       socket.disconnect()
     }
-  }, [])
+  }, [humanVerified])
 
   const startChat = useCallback((nextInterests) => {
     interestsRef.current = nextInterests
@@ -116,7 +153,10 @@ function App() {
     setCommonInterests([])
     setNotice('')
     setView('searching')
-    socket.emit('chat:start', { interests: nextInterests })
+    socket.emit('chat:start', {
+      interests: nextInterests,
+      turnstileToken: turnstileTokenRef.current,
+    })
   }, [])
 
   const startNewChat = useCallback(() => {
@@ -126,7 +166,10 @@ function App() {
     setCommonInterests([])
     setNotice('')
     setView('searching')
-    socket.emit('chat:start', { interests: interestsRef.current })
+    socket.emit('chat:start', {
+      interests: interestsRef.current,
+      turnstileToken: turnstileTokenRef.current,
+    })
   }, [])
 
   const sendMessage = useCallback((text) => {
@@ -140,6 +183,15 @@ function App() {
   const endChat = useCallback(() => {
     socket.emit('chat:end')
   }, [])
+
+  if (!humanVerified) {
+    return (
+      <TurnstileGate
+        onVerified={handleVerified}
+        onExpired={handleTurnstileExpired}
+      />
+    )
+  }
 
   return (
     <div className="app-shell">
